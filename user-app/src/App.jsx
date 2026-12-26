@@ -1,4 +1,3 @@
-
 import {
   BrowserRouter,
   Navigate,
@@ -6,7 +5,7 @@ import {
   Routes,
 } from "react-router-dom";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { AuthProvider } from "./context/AuthContext";
 import { checkForUpdate } from "./services/updateChecker";
@@ -138,467 +137,662 @@ function EmployeeShell({ children }) {
 }
 
 // =========================================================
+// UPDATE NOTIFICATION
+// =========================================================
+
+
+function UpdateNotification({ update, onClose }) {
+  if (!update) return null;
+
+  const handleUpdate = () => {
+    window.open(update.apkUrl, "_blank", "noopener,noreferrer");
+  };
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "20px",
+        background: "rgba(15, 23, 42, 0.55)",
+        backdropFilter: "blur(5px)",
+        zIndex: 99999,
+        boxSizing: "border-box",
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="atlas-update-title"
+        style={{
+          width: "100%",
+          maxWidth: "400px",
+          background: "#ffffff",
+          color: "#172033",
+          borderRadius: "22px",
+          padding: "26px",
+          boxShadow: "0 25px 70px rgba(0,0,0,0.25)",
+          boxSizing: "border-box",
+        }}
+      >
+        <div style={{ textAlign: "center" }}>
+          <div
+            style={{
+              width: "64px",
+              height: "64px",
+              margin: "0 auto 16px",
+              borderRadius: "20px",
+              background: "#eef2ff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "30px",
+            }}
+          >
+            🚀
+          </div>
+
+          <div
+            style={{
+              color: "#4f46e5",
+              fontSize: "12px",
+              fontWeight: 800,
+              letterSpacing: "1px",
+            }}
+          >
+            UPDATE AVAILABLE
+          </div>
+
+          <h2
+            id="atlas-update-title"
+            style={{
+              margin: "10px 0 8px",
+              fontSize: "23px",
+              fontWeight: 800,
+            }}
+          >
+            New version available!
+          </h2>
+
+          <p
+            style={{
+              margin: 0,
+              color: "#64748b",
+              fontSize: "14px",
+            }}
+          >
+            Update Project Atlas to enjoy the latest improvements.
+          </p>
+        </div>
+
+        <div
+          style={{
+            marginTop: "22px",
+            padding: "16px",
+            borderRadius: "14px",
+            background: "#f8fafc",
+            border: "1px solid #e2e8f0",
+          }}
+        >
+          <div style={{ color: "#64748b", fontSize: "12px" }}>
+            NEW VERSION
+          </div>
+
+          <div
+            style={{
+              marginTop: "5px",
+              fontSize: "21px",
+              fontWeight: 800,
+            }}
+          >
+            Project Atlas v{update.version}
+          </div>
+
+          <p
+            style={{
+              margin: "10px 0 0",
+              color: "#64748b",
+              fontSize: "13px",
+              lineHeight: 1.6,
+            }}
+          >
+            {update.releaseNotes}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleUpdate}
+          style={{
+            width: "100%",
+            marginTop: "22px",
+            padding: "14px",
+            border: "none",
+            borderRadius: "12px",
+            background: "#172033",
+            color: "#ffffff",
+            fontSize: "15px",
+            fontWeight: 800,
+            cursor: "pointer",
+          }}
+        >
+          DOWNLOAD UPDATE
+        </button>
+
+        <button
+          type="button"
+          onClick={onClose}
+          style={{
+            width: "100%",
+            marginTop: "10px",
+            padding: "12px",
+            border: "none",
+            background: "transparent",
+            color: "#64748b",
+            fontSize: "14px",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          Maybe later
+        </button>
+
+        <p
+          style={{
+            textAlign: "center",
+            margin: "12px 0 0",
+            color: "#94a3b8",
+            fontSize: "11px",
+          }}
+        >
+          Download and install the APK to complete the update.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// =========================================================
 // APP
 // =========================================================
 
 function App() {
+  const [availableUpdate, setAvailableUpdate] = useState(null);
+
   useEffect(() => {
+    let mounted = true;
+
     checkForUpdate().then((update) => {
-      if (update) {
+      if (mounted && update) {
         console.log("Atlas update available:", update);
+        setAvailableUpdate(update);
       }
     });
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   return (
-    <BrowserRouter>
-      <AuthProvider>
+    <>
+      <UpdateNotification
+        update={availableUpdate}
+        onClose={() => setAvailableUpdate(null)}
+      />
 
-        <Routes>
+      <BrowserRouter>
+        <AuthProvider>
 
-          {/* ===================================================
-              PUBLIC
-          =================================================== */}
+          <Routes>
 
-          <Route
-            path="/"
-            element={
-              <Navigate
-                to="/login"
-                replace
-              />
-            }
-          />
-
-          <Route
-            path="/login"
-            element={
-              <Login />
-            }
-          />
-
-          <Route
-            path="/unauthorized"
-            element={
-              <Unauthorized />
-            }
-          />
-
-          {/* ===================================================
-              PROTECTED
-          =================================================== */}
-
-          <Route
-            element={
-              <ProtectedRoute />
-            }
-          >
-
-            {/* =================================================
-                MANAGER
-            ================================================= */}
+            {/* ===================================================
+                PUBLIC
+            =================================================== */}
 
             <Route
+              path="/"
               element={
-                <RoleRoute
-                  allowedRoles={["manager"]}
+                <Navigate
+                  to="/login"
+                  replace
                 />
               }
-            >
-
-              <Route
-                path="/manager"
-                element={
-                  <ManagerShell>
-                    <ManagerDashboard />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/employees"
-                element={
-                  <ManagerShell>
-                    <ManagerEmployees />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/teams"
-                element={
-                  <ManagerShell>
-                    <ManagerTeams />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/performance"
-                element={
-                  <ManagerShell>
-                    <ManagerPerformance />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/attendance"
-                element={
-                  <ManagerShell>
-                    <ManagerAttendance />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/leave"
-                element={
-                  <ManagerShell>
-                    <ManagerLeave />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/payroll"
-                element={
-                  <ManagerShell>
-                    <ManagerPayroll />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/my-attendance"
-                element={
-                  <ManagerShell>
-                    <ManagerMyAttendance />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/my-leave"
-                element={
-                  <ManagerShell>
-                    <ManagerMyLeave />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/my-payroll"
-                element={
-                  <ManagerShell>
-                    <ManagerMyPayroll />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/profile"
-                element={
-                  <ManagerShell>
-                    <ManagerProfile />
-                  </ManagerShell>
-                }
-              />
-
-              <Route
-                path="/manager/settings"
-                element={
-                  <ManagerShell>
-                    <ManagerSettings />
-                  </ManagerShell>
-                }
-              />
-
-            </Route>
-
-            {/* =================================================
-                BILLING
-            ================================================= */}
+            />
 
             <Route
+              path="/login"
               element={
-                <RoleRoute
-                  allowedRoles={["billing"]}
-                />
+                <Login />
               }
-            >
-
-              <Route
-                path="/billing"
-                element={
-                  <ProtectedLayout>
-                    <Workspace title="Billing Software" />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/billing/invoices"
-                element={
-                  <ProtectedLayout>
-                    <Workspace title="Invoices" />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/billing/customers"
-                element={
-                  <ProtectedLayout>
-                    <Workspace title="Customers" />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/billing/payments"
-                element={
-                  <ProtectedLayout>
-                    <Workspace title="Payments" />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/billing/expenses"
-                element={
-                  <ProtectedLayout>
-                    <Workspace title="Expenses" />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/billing/reports"
-                element={
-                  <ProtectedLayout>
-                    <Workspace title="Billing Reports" />
-                  </ProtectedLayout>
-                }
-              />
-
-            </Route>
-
-            {/* =================================================
-                HR
-            ================================================= */}
+            />
 
             <Route
+              path="/unauthorized"
               element={
-                <RoleRoute
-                  allowedRoles={["hr"]}
-                />
+                <Unauthorized />
               }
-            >
+            />
 
-              <Route
-                path="/hr"
-                element={
-                  <ProtectedLayout>
-                    <HRDashboard />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/hr/employees"
-                element={
-                  <ProtectedLayout>
-                    <Employees />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/hr/attendance"
-                element={
-                  <ProtectedLayout>
-                    <Attendance />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/hr/leave"
-                element={
-                  <ProtectedLayout>
-                    <Leave />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/hr/recruitment"
-                element={
-                  <ProtectedLayout>
-                    <Recruitment />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/hr/payroll"
-                element={
-                  <ProtectedLayout>
-                    <Payroll />
-                  </ProtectedLayout>
-                }
-              />
-
-              <Route
-                path="/hr/reports"
-                element={
-                  <ProtectedLayout>
-                    <Reports />
-                  </ProtectedLayout>
-                }
-              />
-
-            </Route>
-
-            {/* =================================================
-                EMPLOYEE
-            ================================================= */}
+            {/* ===================================================
+                PROTECTED
+            =================================================== */}
 
             <Route
               element={
-                <RoleRoute
-                  allowedRoles={["employee"]}
-                />
+                <ProtectedRoute />
               }
             >
 
               {/* =================================================
-                  DASHBOARD
+                  MANAGER
               ================================================= */}
 
               <Route
-                path="/employee"
                 element={
-                  <EmployeeShell>
-                    <EmployeeDashboard />
-                  </EmployeeShell>
+                  <RoleRoute
+                    allowedRoles={["manager"]}
+                  />
                 }
-              />
+              >
+
+                <Route
+                  path="/manager"
+                  element={
+                    <ManagerShell>
+                      <ManagerDashboard />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/employees"
+                  element={
+                    <ManagerShell>
+                      <ManagerEmployees />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/teams"
+                  element={
+                    <ManagerShell>
+                      <ManagerTeams />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/performance"
+                  element={
+                    <ManagerShell>
+                      <ManagerPerformance />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/attendance"
+                  element={
+                    <ManagerShell>
+                      <ManagerAttendance />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/leave"
+                  element={
+                    <ManagerShell>
+                      <ManagerLeave />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/payroll"
+                  element={
+                    <ManagerShell>
+                      <ManagerPayroll />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/my-attendance"
+                  element={
+                    <ManagerShell>
+                      <ManagerMyAttendance />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/my-leave"
+                  element={
+                    <ManagerShell>
+                      <ManagerMyLeave />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/my-payroll"
+                  element={
+                    <ManagerShell>
+                      <ManagerMyPayroll />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/profile"
+                  element={
+                    <ManagerShell>
+                      <ManagerProfile />
+                    </ManagerShell>
+                  }
+                />
+
+                <Route
+                  path="/manager/settings"
+                  element={
+                    <ManagerShell>
+                      <ManagerSettings />
+                    </ManagerShell>
+                  }
+                />
+
+              </Route>
 
               {/* =================================================
-                  ATTENDANCE
+                  BILLING
               ================================================= */}
 
               <Route
-                path="/employee/attendance"
                 element={
-                  <EmployeeShell>
-                    <EmployeeAttendance />
-                  </EmployeeShell>
+                  <RoleRoute
+                    allowedRoles={["billing"]}
+                  />
                 }
-              />
+              >
+
+                <Route
+                  path="/billing"
+                  element={
+                    <ProtectedLayout>
+                      <Workspace title="Billing Software" />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/billing/invoices"
+                  element={
+                    <ProtectedLayout>
+                      <Workspace title="Invoices" />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/billing/customers"
+                  element={
+                    <ProtectedLayout>
+                      <Workspace title="Customers" />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/billing/payments"
+                  element={
+                    <ProtectedLayout>
+                      <Workspace title="Payments" />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/billing/expenses"
+                  element={
+                    <ProtectedLayout>
+                      <Workspace title="Expenses" />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/billing/reports"
+                  element={
+                    <ProtectedLayout>
+                      <Workspace title="Billing Reports" />
+                    </ProtectedLayout>
+                  }
+                />
+
+              </Route>
 
               {/* =================================================
-                  LEAVE
+                  HR
               ================================================= */}
 
               <Route
-                path="/employee/leave"
                 element={
-                  <EmployeeShell>
-                    <EmployeeLeave />
-                  </EmployeeShell>
+                  <RoleRoute
+                    allowedRoles={["hr"]}
+                  />
                 }
-              />
+              >
+
+                <Route
+                  path="/hr"
+                  element={
+                    <ProtectedLayout>
+                      <HRDashboard />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/hr/employees"
+                  element={
+                    <ProtectedLayout>
+                      <Employees />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/hr/attendance"
+                  element={
+                    <ProtectedLayout>
+                      <Attendance />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/hr/leave"
+                  element={
+                    <ProtectedLayout>
+                      <Leave />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/hr/recruitment"
+                  element={
+                    <ProtectedLayout>
+                      <Recruitment />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/hr/payroll"
+                  element={
+                    <ProtectedLayout>
+                      <Payroll />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
+                  path="/hr/reports"
+                  element={
+                    <ProtectedLayout>
+                      <Reports />
+                    </ProtectedLayout>
+                  }
+                />
+
+              </Route>
 
               {/* =================================================
-                  TASKS
+                  EMPLOYEE
               ================================================= */}
 
               <Route
-                path="/employee/tasks"
                 element={
-                  <EmployeeShell>
-                    <Workspace title="Employee Tasks" />
-                  </EmployeeShell>
+                  <RoleRoute
+                    allowedRoles={["employee"]}
+                  />
                 }
-              />
+              >
 
-              {/* =================================================
-                  PAYSLIPS
-              ================================================= */}
+                {/* =================================================
+                    DASHBOARD
+                ================================================= */}
 
-              <Route
-                path="/employee/payslips"
-                element={
-                  <EmployeeShell>
-                    <EmployeePayroll />
-                  </EmployeeShell>
-                }
-              />
+                <Route
+                  path="/employee"
+                  element={
+                    <EmployeeShell>
+                      <EmployeeDashboard />
+                    </EmployeeShell>
+                  }
+                />
 
-              {/* =================================================
-                  PAYROLL
-              ================================================= */}
+                {/* =================================================
+                    ATTENDANCE
+                ================================================= */}
 
-              <Route
-                path="/employee/payroll"
-                element={
-                  <EmployeeShell>
-                    <EmployeePayroll />
-                  </EmployeeShell>
-                }
-              />
+                <Route
+                  path="/employee/attendance"
+                  element={
+                    <EmployeeShell>
+                      <EmployeeAttendance />
+                    </EmployeeShell>
+                  }
+                />
 
-              {/* =================================================
-                  PROFILE
-              ================================================= */}
+                {/* =================================================
+                    LEAVE
+                ================================================= */}
 
-              <Route
-                path="/employee/profile"
-                element={
-                  <EmployeeShell>
-                    <EmployeeProfile />
-                  </EmployeeShell>
-                }
-              />
+                <Route
+                  path="/employee/leave"
+                  element={
+                    <EmployeeShell>
+                      <EmployeeLeave />
+                    </EmployeeShell>
+                  }
+                />
 
-              {/* =================================================
-                  SETTINGS
-              ================================================= */}
+                {/* =================================================
+                    TASKS
+                ================================================= */}
 
-              <Route
-                path="/employee/settings"
-                element={
-                  <EmployeeShell>
-                    <EmployeeSettings />
-                  </EmployeeShell>
-                }
-              />
+                <Route
+                  path="/employee/tasks"
+                  element={
+                    <EmployeeShell>
+                      <Workspace title="Employee Tasks" />
+                    </EmployeeShell>
+                  }
+                />
+
+                {/* =================================================
+                    PAYSLIPS
+                ================================================= */}
+
+                <Route
+                  path="/employee/payslips"
+                  element={
+                    <EmployeeShell>
+                      <EmployeePayroll />
+                    </EmployeeShell>
+                  }
+                />
+
+                {/* =================================================
+                    PAYROLL
+                ================================================= */}
+
+                <Route
+                  path="/employee/payroll"
+                  element={
+                    <EmployeeShell>
+                      <EmployeePayroll />
+                    </EmployeeShell>
+                  }
+                />
+
+                {/* =================================================
+                    PROFILE
+                ================================================= */}
+
+                <Route
+                  path="/employee/profile"
+                  element={
+                    <EmployeeShell>
+                      <EmployeeProfile />
+                    </EmployeeShell>
+                  }
+                />
+
+                {/* =================================================
+                    SETTINGS
+                ================================================= */}
+
+                <Route
+                  path="/employee/settings"
+                  element={
+                    <EmployeeShell>
+                      <EmployeeSettings />
+                    </EmployeeShell>
+                  }
+                />
+
+              </Route>
 
             </Route>
 
-          </Route>
+            {/* ===================================================
+                UNKNOWN ROUTES
+            =================================================== */}
 
-          {/* ===================================================
-              UNKNOWN ROUTES
-          =================================================== */}
+            <Route
+              path="*"
+              element={
+                <Navigate
+                  to="/login"
+                  replace
+                />
+              }
+            />
 
-          <Route
-            path="*"
-            element={
-              <Navigate
-                to="/login"
-                replace
-              />
-            }
-          />
+          </Routes>
 
-        </Routes>
-
-      </AuthProvider>
-    </BrowserRouter>
+        </AuthProvider>
+      </BrowserRouter>
+    </>
   );
 }
 

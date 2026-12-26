@@ -1,3 +1,4 @@
+
 const CURRENT_VERSION_CODE = 6;
 
 const UPDATE_MANIFEST_URL =
@@ -13,7 +14,7 @@ export async function checkForUpdate() {
     );
 
     if (!response.ok) {
-      return null;
+      throw new Error(`Update server returned ${response.status}`);
     }
 
     const update = await response.json();
@@ -21,23 +22,35 @@ export async function checkForUpdate() {
     if (
       !update ||
       !update.version ||
-      !update.versionCode ||
+      !Number.isInteger(Number(update.versionCode)) ||
       !update.apkUrl
     ) {
       return null;
     }
 
-    if (Number(update.versionCode) <= CURRENT_VERSION_CODE) {
+    const versionCode = Number(update.versionCode);
+
+    if (versionCode <= CURRENT_VERSION_CODE) {
+      return null;
+    }
+
+    const apkUrl = new URL(update.apkUrl);
+
+    if (
+      apkUrl.protocol !== "https:" ||
+      apkUrl.hostname !== "github.com"
+    ) {
       return null;
     }
 
     return {
       version: String(update.version),
-      versionCode: Number(update.versionCode),
-      apkUrl: String(update.apkUrl),
-      releaseNotes: update.releaseNotes
-        ? String(update.releaseNotes)
-        : "A new version of Project Atlas is available.",
+      versionCode,
+      apkUrl: apkUrl.href,
+      releaseNotes: String(
+        update.releaseNotes ||
+        "A new version of Project Atlas is available."
+      ),
     };
   } catch (error) {
     console.error("Atlas update check failed:", error);
