@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
-  "versionCode": 4,
-  "apkUrl": "https://github.com/shettyprathams/Project-Atlas/releases/download/v1.2.0/Project-Atlas-v1.2.0.apk",
-  "releaseNotes": "Project Atlas v1.2.0 is now available with improved update notifications."
+    "apkUrl":  "https://github.com/shettyprathams/Project-Atlas/releases/download/v1.2.1/Project-Atlas-v1.2.1.apk",
+    "versionCode":  5,
+    "version":  "1.2.1",
+    "releaseNotes":  "Project Atlas has a refreshed app icon and improvements."
 }
